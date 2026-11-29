@@ -80,6 +80,9 @@ export default Chart.withErrorBoundary(function AssetSupplyChartView({asset, noT
         }
     }
 
+    if (assetSupply.length === 0 && assetTrustlines.length === 0)
+        return <Chart.Loader unavailable/>
+
     const today = trimDate(new Date(), day) * 1000;
     [assetSupply, assetTrustlines].forEach(container => {
         if (container.length === 0) return
