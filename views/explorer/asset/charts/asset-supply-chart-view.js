@@ -73,20 +73,17 @@ export default Chart.withErrorBoundary(function AssetSupplyChartView({asset, noT
                     }
                     assetSupply.push([timestamp, s])
                 }
-                if (trustlines) {
+                if (typeof trustlines?.[2] === 'number') {
                     assetTrustlines.push([timestamp, trustlines[2]])
                 }
             }
         }
     }
 
-    if (assetSupply?.length) {
-        assetSupply.unshift([assetSupply[0][0] - day * 1000, 0])
-        assetTrustlines.unshift([assetTrustlines[0][0] - day * 1000, 0])
-    }
-
     const today = trimDate(new Date(), day) * 1000;
     [assetSupply, assetTrustlines].forEach(container => {
+        if (container.length === 0) return
+        container.unshift([container[0][0] - day * 1000, 0])
         const last = container[container.length - 1]
         if (last[0] < today) {
             container.push([today, last[1]])
