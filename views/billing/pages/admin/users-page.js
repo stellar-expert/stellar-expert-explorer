@@ -12,7 +12,7 @@ const accountsPageSize = 50
 /**
  * Turn the list filter into the query the API matches accounts with - the same query for filters that differ
  * only in a field still being edited, so those do not fetch again
- * @param {{email: String, zeroBalance: *, customTariff: *, stargazer: *}} filter - as `UserListFilterView` emits it
+ * @param {{email: String, zeroBalance: *, stargazer: *}} filter - as `UserListFilterView` emits it
  * @return {String}
  */
 function buildSearchQuery(filter) {
@@ -21,7 +21,7 @@ function buildSearchQuery(filter) {
     if (search) {
         query.set('search', search)
     }
-    for (const flag of ['zeroBalance', 'customTariff', 'stargazer']) {
+    for (const flag of ['zeroBalance', 'stargazer']) {
         if (filter[flag]) {
             query.set(flag, '1')
         }

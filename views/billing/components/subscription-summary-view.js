@@ -1,10 +1,8 @@
 import React from 'react'
 import cn from 'classnames'
 import {UtcTimestamp} from '@stellar-expert/ui-framework'
-import {formatDateUTC, formatWithAutoPrecision} from '@stellar-expert/formatter'
 import {describePlanShort, describeSubscriptionLimits, resolveAccountPlan}
     from '../../../business-logic/billing/api-plans'
-import {isAwaitingCustomTariff} from '../../../business-logic/billing/account-status'
 import {describeDays, getDaysLeft} from '../utils/date-resolver'
 import SubscriptionTermView from './subscription-term-view'
 
@@ -20,18 +18,17 @@ const providerStatusStyles = {
 /**
  * Read-only summary of an account subscription - the plan and what it allows, how much of the paid term
  * is spent, and when it runs out
- * @param {{subscription: {}, enterpriseRequest: {}}} [account]
+ * @param {{subscription: {}}} [account]
  * @param {Boolean} [compact] - a couple of lines without the term progress, for a list row
  */
 export default function SubscriptionSummaryView({account, compact}) {
-    const {subscription, enterpriseRequest} = account || {}
-    const badge = isAwaitingCustomTariff(account) ? <CustomTariffBadgeView request={enterpriseRequest}/> : null
+    const {subscription} = account || {}
     //no stored subscription means the free plan, which has no term and never expires
     const catalogue = resolveAccountPlan(account)
     const {from, to} = subscription || {}
     const limits = subscription ? describeSubscriptionLimits(subscription) : describePlanShort(catalogue)
     const badges = <>
-        {badge}{!!badge && !!subscription?.paddle && ' '}<ProviderBadgeView subscription={subscription}/>
+        <ProviderBadgeView subscription={subscription}/>
         {!!subscription?.complimentary && <code className="text-tiny nowrap billing-badge"
                                                 title="Given away by staff - ends with its term, nobody is billed">
             free months
@@ -81,20 +78,6 @@ export function ProviderBadgeView({subscription}) {
                  title="Paid through Paddle - the customer manages it from their dashboard">
         paddle · {status.replace(/_/g, ' ')}
     </code>
-}
-
-/**
- * Marks an account waiting for a custom plan
- * @param {{company: String, monthlyRequests: String, requested: String}} [request]
- */
-function CustomTariffBadgeView({request}) {
-    const hint = [
-        'Custom plan requested',
-        request?.company,
-        request?.monthlyRequests && `${formatWithAutoPrecision(Number(request.monthlyRequests))} requests/month`,
-        request?.requested && `asked ${formatDateUTC(request.requested)}`
-    ].filter(Boolean).join(' · ')
-    return <code className="text-tiny nowrap billing-badge pending" title={hint}>custom tariff required</code>
 }
 
 /**

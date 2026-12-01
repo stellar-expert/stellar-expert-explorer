@@ -1,4 +1,4 @@
-import {findPlan, freePlan} from './api-plans'
+import {freePlan} from './api-plans'
 
 /**
  * Check whether a subscription is currently serving requests
@@ -76,13 +76,4 @@ export function isOnFreeMonths(account) {
  */
 export function isPaymentOverdue(account) {
     return account?.subscription?.paddle?.status === 'past_due'
-}
-
-/**
- * Check whether a customer is waiting for staff to price a custom plan
- * @param {{enterpriseRequest: {}, subscription: {plan: String}}} account
- * @return {Boolean}
- */
-export function isAwaitingCustomTariff(account) {
-    return !!account?.enterpriseRequest && !findPlan(account.subscription?.plan)?.custom
 }

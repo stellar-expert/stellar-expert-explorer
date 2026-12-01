@@ -2,7 +2,7 @@ import React, {useCallback} from 'react'
 import {Button, UtcTimestamp} from '@stellar-expert/ui-framework'
 import {allPlans} from '../../../business-logic/billing/api-plans'
 import PlanCatalogueView from '../../pricing/plan-catalogue-view'
-import EnterpriseRequestView from './enterprise-request-view'
+import CustomPlanContactView from './custom-plan-contact-view'
 
 /**
  * The pricing page catalogue with the plan in force marked, laid out for switching rather than for signing up
@@ -73,7 +73,7 @@ function PlanActionView({
         return <Button block disabled>Current plan</Button>
 
     if (plan.custom)
-        return <EnterpriseRequestView dialogClassName="subscription-dialog"/>
+        return <CustomPlanContactView dialogClassName="subscription-dialog"/>
 
     //moving to the free plan means letting the paid one lapse
     if (!plan.price) {

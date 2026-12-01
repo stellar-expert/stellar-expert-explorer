@@ -8,6 +8,7 @@ import {Button, Dialog} from '@stellar-expert/ui-framework'
  * @param {Function} onCancel
  * @param {Function} [onConfirm]
  * @param {String} [confirmTitle]
+ * @param {String} [cancelTitle] - e.g. "Close" for a dialog that only informs
  * @param {Boolean} [dialogOpen]
  * @param {Boolean} [disabled] - blocks the confirm button while the request is in flight
  * @param {Boolean} [big]
@@ -19,6 +20,7 @@ export default function ActionDialogView({
                                              onCancel,
                                              onConfirm,
                                              confirmTitle = 'Confirm',
+                                             cancelTitle = 'Cancel',
                                              dialogOpen = true,
                                              disabled,
                                              big,
@@ -34,12 +36,12 @@ export default function ActionDialogView({
                     <Button block disabled={disabled} onClick={onConfirm}>{confirmTitle}</Button>
                 </div>
                 <div className="column column-33">
-                    <Button block outline onClick={onCancel}>Cancel</Button>
+                    <Button block outline onClick={onCancel}>{cancelTitle}</Button>
                 </div>
             </div> :
             <div className="row double-space">
                 <div className="column column-33 column-offset-66">
-                    <Button block onClick={onCancel}>Cancel</Button>
+                    <Button block onClick={onCancel}>{cancelTitle}</Button>
                 </div>
             </div>}
     </Dialog>

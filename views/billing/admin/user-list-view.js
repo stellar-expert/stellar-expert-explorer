@@ -5,7 +5,7 @@ import UserListFilterView from './user-list-filter'
 
 /**
  * Accounts matching the list filter, as the API found them - Stargazer accounts are left out unless the filter
- * asks for them, or looks an account up by email or for a custom tariff request
+ * asks for them, or looks an account up by email
  * @param {{accounts: Account[], total: Number, hiddenFree: Number, next: String|null}} result
  * @param {Function} onFilterChange
  * @param {Boolean} isLoading - a new filter is being applied

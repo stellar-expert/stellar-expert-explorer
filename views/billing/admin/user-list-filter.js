@@ -29,15 +29,7 @@ const fieldDescriptionMapping = {
         flag: true,
         editor: createFlagEditor('Zero balance')
     },
-    customTariff: {
-        title: 'Custom tariff required',
-        description: 'Custom tariff required',
-        icon: 'warning',
-        multi: false,
-        flag: true,
-        editor: createFlagEditor('Custom tariff required')
-    },
-    //Stargazer accounts are left out of the list until this one is added, or an email or custom tariff filter is
+    //Stargazer accounts are left out of the list until this one is added, or an email filter is
     stargazer: {
         title: 'Stargazer users',
         description: 'Include Stargazer users',

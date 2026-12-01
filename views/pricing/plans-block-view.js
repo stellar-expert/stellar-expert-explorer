@@ -1,7 +1,7 @@
 import React, {useCallback, useState} from 'react'
 import {Button} from '@stellar-expert/ui-framework'
 import {buildPlanSignInUrl} from '../../business-logic/billing/return-path'
-import EnterpriseRequestView from '../billing/user/enterprise-request-view'
+import CustomPlanContactView from '../billing/user/custom-plan-contact-view'
 import PlanCatalogueView from './plan-catalogue-view'
 import ComputeUnitsBlockView from './compute-units-block-view'
 import AgentsBlockView from './agents-block-view'
@@ -38,7 +38,7 @@ export default function PlansBlockView() {
  */
 function renderPlanAction(plan, period) {
     if (plan.custom)
-        return <EnterpriseRequestView dialogClassName="subscription-dialog"/>
+        return <CustomPlanContactView dialogClassName="subscription-dialog"/>
     //no account to create for the free tier
     if (!plan.price)
         return <div className="subscription-free-registration">No registration required</div>
@@ -80,7 +80,7 @@ const PlanCard = React.memo(function PlanCard({plan, period}) {
         </div>
         {price.term ?
             <Button href="#" block>Choose {name}</Button> :
-            <EnterpriseRequestView dialogClassName="subscription-dialog"/>}
+            <CustomPlanContactView dialogClassName="subscription-dialog"/>}
         <div className="subscription-plan-separator"/>
         <PlanLimits plan={plan}/>
     </div>

@@ -39,7 +39,7 @@ export default function ApiResponseExamplesView({responses = {}}) {
                 </a>)}
             </div>
         </div>
-        <div className="api-caption">Documented example · {current.mediaType}</div>
+        <div className="api-caption">Example · {current.mediaType}</div>
         {current.examples.map(({name, value}) => foldable ?
             <details key={name} className="api-example-foldable">
                 <summary>{name || current.code}<i className="icon icon-angle-down"/></summary>
