@@ -1,7 +1,7 @@
 import React from 'react'
 import cn from 'classnames'
 import {UtcTimestamp} from '@stellar-expert/ui-framework'
-import {describePlanShort, describeSubscriptionLimits, resolveAccountPlan}
+import {describePlanShort, describeSubscriptionLimits, findPlan, resolveAccountPlan}
     from '../../../business-logic/billing/api-plans'
 import {describeDays, getDaysLeft} from '../utils/date-resolver'
 import SubscriptionTermView from './subscription-term-view'
@@ -32,6 +32,10 @@ export default function SubscriptionSummaryView({account, compact}) {
         {!!subscription?.complimentary && <code className="text-tiny nowrap billing-badge"
                                                 title="Given away by staff - ends with its term, nobody is billed">
             free months
+        </code>}
+        {!!subscription?.billedPlan && <code className="text-tiny nowrap billing-badge"
+                                             title={`Assigned by staff - Paddle bills the ${findPlan(subscription.billedPlan)?.name || subscription.billedPlan} plan`}>
+            staff plan
         </code>}
     </>
     const expiry = subscription ? <><UtcTimestamp date={to} dateOnly/>&nbsp;· {describeTerm(to)}</> : 'no expiry'
@@ -66,7 +70,7 @@ export default function SubscriptionSummaryView({account, compact}) {
 }
 
 /**
- * Marks a subscription the customer bought and pays for through Paddle, which staff cannot edit
+ * Marks a subscription the customer bought and pays for through Paddle
  * @param {{provider: String, paddle: {status: String}}} [subscription]
  * @return {JSX.Element|null}
  */

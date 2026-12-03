@@ -20,6 +20,17 @@ function formatTrustlines({total, authorized, funded}) {
     </>
 }
 
+/**
+ * USD-denominated value, styled after the current price row
+ * @param {number} value - Value in USD
+ * @param {number} digits - Max number of decimal digits to display
+ */
+function UsdValue({value, digits}) {
+    return <span className="nowrap">
+        {formatWithPrecision(value, digits)}&thinsp;<span className="text-small dimmed">USD</span>
+    </span>
+}
+
 export default withErrorBoundary(function AssetSummaryView({asset}) {
     const {descriptor, issuerInfo} = asset
     return <dl>
@@ -103,6 +114,37 @@ export default withErrorBoundary(function AssetSummaryView({asset}) {
             <dd>
                 <AssetPriceChange priceDynamic={asset.price_dynamic} digits={7}/>
                 <Info>Current indicative DEX price.</Info>
+            </dd>
+        </>}
+        {asset.marketCap > 0 && <>
+            <dt>Market cap:</dt>
+            <dd>
+                <UsdValue value={asset.marketCap} digits={0}/>
+                <Info>Market capitalization - circulating supply (total supply minus the amount held in reserve by
+                    the issuing organization) multiplied by the current price.</Info>
+            </dd>
+        </>}
+        {asset.fullyDilutedValuation > 0 && asset.fullyDilutedValuation !== asset.marketCap && <>
+            <dt>Fully diluted valuation:</dt>
+            <dd>
+                <UsdValue value={asset.fullyDilutedValuation} digits={0}/>
+                <Info>Total supply multiplied by the current price.</Info>
+            </dd>
+        </>}
+        {asset.allTimeHigh > 0 && <>
+            <dt>All-time high:</dt>
+            <dd>
+                <UsdValue value={asset.allTimeHigh} digits={7}/>
+                <Info>The highest daily volume-weighted average DEX price (counting only days with at least $10 of
+                    trading volume), or the current price if it is higher.</Info>
+            </dd>
+        </>}
+        {asset.allTimeLow > 0 && <>
+            <dt>All-time low:</dt>
+            <dd>
+                <UsdValue value={asset.allTimeLow} digits={7}/>
+                <Info>The lowest daily volume-weighted average DEX price (counting only days with at least $10 of
+                    trading volume), or the current price if it is lower.</Info>
             </dd>
         </>}
         {!!issuerInfo && <AuthorizationFlags accountInfo={issuerInfo}/>}

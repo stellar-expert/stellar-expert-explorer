@@ -34,8 +34,7 @@ export default function UserSubscriptionView({account, onUpdate, disabled}) {
         <div className="billing-subscription-actions space row">
             <div className="column column-25">
                 <Button block href={`/admin/user/${account?.id}/subscription`}>
-                    {!subscription ? 'Subscribe user' :
-                        subscription.provider === 'paddle' ? 'Details' : 'Change'}</Button>
+                    {!subscription ? 'Subscribe user' : 'Change'}</Button>
             </div>
             <div className="column column-25">
                 {!!subscription && <Button block outline disabled={disabled || isProgress}

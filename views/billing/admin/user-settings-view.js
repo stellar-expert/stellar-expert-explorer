@@ -32,9 +32,7 @@ export default function UserSettingsView({settings, onUpdate, onReload}) {
     }, [id, onUpdate])
 
     const {apiKeys = [], origins = [], subscription, balance} = settings
-    //a plan bought through Paddle is the customer's to change - staff can only look at it
-    const changeTitle = !subscription ? 'Subscribe user' :
-        subscription.provider === 'paddle' ? 'Details' : 'Change'
+    const changeTitle = !subscription ? 'Subscribe user' : 'Change'
 
     return <div>
         <SettingsSectionView title="Email" description="The address the owner signs in with.">

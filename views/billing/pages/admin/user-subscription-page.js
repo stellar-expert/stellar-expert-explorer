@@ -3,13 +3,13 @@ import cn from 'classnames'
 import {Button, UtcTimestamp, navigation, parseQuery, useParams} from '@stellar-expert/ui-framework'
 import {formatWithAutoPrecision, shortenString} from '@stellar-expert/formatter'
 import {apiRequest} from '../../../../business-logic/billing/billing-api'
-import {allPlans, findPlan} from '../../../../business-logic/billing/api-plans'
+import {allPlans, findPlan, formatAmount} from '../../../../business-logic/billing/api-plans'
 import {addMonths, describeDays, getDaysLeft} from '../../utils/date-resolver'
 import {confirmAction} from '../../utils/confirm-action'
 import SimplePageLayout from '../../layout/simple-page-layout'
 import SegmentLoader from '../../utils/segment-loader-view'
 import NoticeView from '../../components/notice-view'
-import SubscriptionSummaryView, {ProviderBadgeView} from '../../components/subscription-summary-view'
+import {ProviderBadgeView} from '../../components/subscription-summary-view'
 
 /**
  * Term extensions the server accepts - `extendOptions` in its `src/subscription.js`
@@ -31,15 +31,12 @@ const limitFields = [
 ]
 
 /**
- * The plan a customer paying through Paddle can be moved to by staff - its limits and price are negotiated
- */
-const customPlan = allPlans.find(plan => plan.custom)
-
-/**
  * Assigning and amending an account's plan
  *
  * A page rather than the dialog this replaced: a contract carries negotiated limits, a price override, a
- * term and a staff note, and none of that fits a modal without becoming a scrolling form.
+ * term and a staff note, and none of that fits a modal without becoming a scrolling form. A customer paying
+ * through Paddle can be put on any plan as well - Paddle goes on billing what they bought, so the term and
+ * the price stay out of the form.
  * @return {JSX.Element}
  */
 export default function UserSubscriptionPage() {
@@ -48,8 +45,6 @@ export default function UserSubscriptionPage() {
     const [isLoading, setIsLoading] = useState(true)
     const [isSaving, setIsSaving] = useState(false)
     const [form, setForm] = useState()
-    //staff are setting up a custom contract to replace the plan the customer pays through Paddle
-    const [replacingPaddle, setReplacingPaddle] = useState(false)
 
     useEffect(() => {
         if (!id)
@@ -89,34 +84,20 @@ export default function UserSubscriptionPage() {
         setForm(prev => ({...prev, extendMonths: prev.extendMonths === months ? undefined : months}))
     }, [])
 
-    //a new contract replaces the Paddle one, so it starts from a blank form with a term to choose
-    const startReplacingPaddle = useCallback(() => {
-        setForm(initForm(null, customPlan.key))
-        setReplacingPaddle(true)
-    }, [])
+    const isPaddle = account?.subscription?.provider === 'paddle'
 
-    const stopReplacingPaddle = useCallback(() => setReplacingPaddle(false), [])
-
-    const save = useCallback(async () => {
-        if (replacingPaddle && !await confirmAction(`End the Paddle subscription and move the account to the ` +
-            `${customPlan.name} plan? Paddle stops billing now and nothing is refunded. Credits left on the ` +
-            'current plan are burned, and the account is invoiced from now on.', `Switch to ${customPlan.name}`))
-            return
+    const save = useCallback(() => {
         setIsSaving(true)
-        const params = buildParams(form)
-        if (replacingPaddle) {
-            params.replacePaddle = true
-        }
-        apiRequest(`account/${id}/subscription`, {method: 'POST', params})
+        apiRequest(`account/${id}/subscription`, {method: 'POST', params: buildParams(form, isPaddle)})
             .then(() => {
                 notify({type: 'success', message: 'Subscription has been updated'})
                 navigation.navigate(back)
             })
             .catch(error => notify({type: 'error', message: 'Failed to update subscription. ' + error?.message}))
             .finally(() => setIsSaving(false))
-    }, [id, form, back, replacingPaddle])
+    }, [id, form, back, isPaddle])
 
-    const title = replacingPaddle ? `Switch to ${customPlan.name}` : 'Edit subscription'
+    const title = 'Edit subscription'
     const action = <span className="dimmed text-small">
         <code className="text-small billing-account-ref">account #{shortenString(id, 8)}</code>
         {!!account?.email && <>&nbsp;·&nbsp;{account.email}</>}
@@ -127,32 +108,25 @@ export default function UserSubscriptionPage() {
             <SegmentLoader inside/>
         </SimplePageLayout>
 
+    const {subscription} = account
     const plan = findPlan(form.plan)
-    if (account.subscription?.provider === 'paddle' && !replacingPaddle)
-        return <SimplePageLayout title="Subscription" action={action}>
-            <PaddleSubscriptionView account={account} back={back} onSwitch={startReplacingPaddle}/>
-        </SimplePageLayout>
-
-    //the Paddle plan ends with the switch - the contract replacing it starts a term of its own
-    const subscription = replacingPaddle ? null : account.subscription
-    const isTermSet = !!subscription || !!form.extendMonths
-    const plans = replacingPaddle ? [customPlan] : allPlans
+    //Paddle bills the term, so there is none to choose
+    const isTermSet = isPaddle || !!subscription || !!form.extendMonths
+    const billedPlan = isPaddle ? subscription.billedPlan || subscription.plan : null
+    //the price of a Paddle subscription is what Paddle charges
+    const fields = isPaddle ? limitFields.filter(field => field.name !== 'priceOverride') : limitFields
 
     return <SimplePageLayout title={title} action={action}>
-        {replacingPaddle && <NoticeView warning className="space">
-            The customer pays for the {findPlan(account.subscription.plan)?.name} plan through Paddle. Confirming ends
-            that subscription immediately with no refund, burns the credits left on it, and starts this contract,
-            invoiced by staff.
-        </NoticeView>}
         <div className="row">
             <div className="column column-50">
                 <div className="card card-blank billing-card billing-plan-picker">
                     <div className="dimmed text-small">PLAN</div>
-                    {plans.map(entry => <PlanOptionView key={entry.key} plan={entry}
-                                                        selected={entry.key === form.plan}
-                                                        onSelect={selectPlan}/>)}
+                    {allPlans.map(entry => <PlanOptionView key={entry.key} plan={entry}
+                                                           selected={entry.key === form.plan}
+                                                           billed={entry.key === billedPlan}
+                                                           onSelect={selectPlan}/>)}
                     {!!plan?.custom && <div className="row space">
-                        {limitFields.map(({name, title: label}) => <div key={name} className="column column-50">
+                        {fields.map(({name, title: label}) => <div key={name} className="column column-50">
                             <label className="dimmed text-small">{label}</label>
                             <input name={name} value={form[name] ?? ''} onChange={changeField}/>
                         </div>)}
@@ -161,18 +135,21 @@ export default function UserSubscriptionPage() {
             </div>
             <div className="column column-50">
                 <div className="card card-blank billing-card billing-subscription-terms">
-                    <div className="dimmed text-small">TERM</div>
-                    <TermView subscription={subscription} extendMonths={form.extendMonths}
-                              startLabel={replacingPaddle ? 'New contract' : undefined}/>
-                    <div className="micro-space">
-                        <span className="dimmed">Extend</span>&emsp;
-                        {extendOptions.map(({months, title: label}) => <React.Fragment key={months}>
-                            <a href="#" data-months={months} onClick={extend}
-                               className={cn({dimmed: form.extendMonths && form.extendMonths !== months})}>
-                                {label}
-                            </a>&emsp;
-                        </React.Fragment>)}
-                    </div>
+                    {isPaddle ?
+                        <PaddleBillingView account={account} back={back} disabled={isSaving}/> :
+                        <>
+                            <div className="dimmed text-small">TERM</div>
+                            <TermView subscription={subscription} extendMonths={form.extendMonths}/>
+                            <div className="micro-space">
+                                <span className="dimmed">Extend</span>&emsp;
+                                {extendOptions.map(({months, title: label}) => <React.Fragment key={months}>
+                                    <a href="#" data-months={months} onClick={extend}
+                                       className={cn({dimmed: form.extendMonths && form.extendMonths !== months})}>
+                                        {label}
+                                    </a>&emsp;
+                                </React.Fragment>)}
+                            </div>
+                        </>}
                     <div className="space">
                         <label className="dimmed text-small">Internal note</label>
                         <textarea value={form.internalNote} onChange={changeNote} rows={4}/>
@@ -186,15 +163,11 @@ export default function UserSubscriptionPage() {
                             <Button block disabled={isSaving || !isTermSet} onClick={save}>Confirm</Button>
                         </div>
                         <div className="column column-33">
-                            {replacingPaddle ?
-                                <Button block outline disabled={isSaving} onClick={stopReplacingPaddle}>Cancel</Button> :
-                                <Button block outline href={back}>Cancel</Button>}
+                            <Button block outline href={back}>Cancel</Button>
                         </div>
                     </div>
                     {!isTermSet && <div className="dimmed text-tiny micro-space">
-                        {replacingPaddle ?
-                            'Choose the term of the new contract.' :
-                            'This account has no subscription yet - choose a term to start one.'}
+                        This account has no subscription yet - choose a term to start one.
                     </div>}
                 </div>
             </div>
@@ -203,17 +176,19 @@ export default function UserSubscriptionPage() {
 }
 
 /**
- * A subscription the customer bought through Paddle. Its plan and term follow the payments Paddle reports, so
- * staff can look at it and end it, but not edit it
+ * What Paddle bills the customer. The plan picked on this page changes the limits and the allowance only - the
+ * price, the billing period and the term follow the payments Paddle reports
  * @param {{id: String, subscription: {}}} account
  * @param {String} back - where to return once it is cancelled
- * @param {Function} onSwitch - start setting up the custom contract that replaces it
+ * @param {Boolean} [disabled]
  * @return {JSX.Element}
  * @private
  */
-function PaddleSubscriptionView({account, back, onSwitch}) {
+function PaddleBillingView({account, back, disabled}) {
     const {id, subscription} = account
     const {subscriptionId, nextBilledAt, scheduledChange} = subscription.paddle || {}
+    const billedPlan = findPlan(subscription.billedPlan || subscription.plan)?.name ||
+        subscription.billedPlan || subscription.plan
     const [environment, setEnvironment] = useState()
     const [isProgress, setIsProgress] = useState(false)
 
@@ -243,60 +218,50 @@ function PaddleSubscriptionView({account, back, onSwitch}) {
     const dashboardLink = subscriptionId && environment &&
         `https://${environment === 'sandbox' ? 'sandbox-' : ''}vendors.paddle.com/subscriptions-v2/${subscriptionId}`
 
-    return <div className="row">
-        <div className="column column-50">
-            <SubscriptionSummaryView account={account}/>
+    return <>
+        <div className="dimmed text-small">PADDLE</div>
+        <NoticeView className="micro-space text-small">
+            The customer pays for the {billedPlan} plan through Paddle, {formatAmount(subscription.price)}/month
+            {subscription.period === 'year' ? ' billed yearly' : ''}. Paddle goes on billing that whatever plan is
+            picked here - only the limits change, and a different plan starts a fresh allowance for the current
+            cycle. The customer buying another plan later replaces the one picked here.
+        </NoticeView>
+        <div className="text-small">
+            <div>Status: <ProviderBadgeView subscription={subscription}/></div>
+            <div>Term: <UtcTimestamp date={subscription.from} dateOnly/> → <UtcTimestamp date={subscription.to} dateOnly/></div>
+            {!!nextBilledAt && <div>Next payment: <UtcTimestamp date={nextBilledAt} dateOnly/></div>}
+            {!!scheduledChange?.effectiveAt && <div>
+                Scheduled {scheduledChange.action}: <UtcTimestamp date={scheduledChange.effectiveAt} dateOnly/>
+            </div>}
+            {!!subscriptionId && <div>
+                Subscription:{' '}
+                {dashboardLink ?
+                    <a href={dashboardLink} target="_blank" rel="noreferrer noopener">{subscriptionId}</a> :
+                    <code>{subscriptionId}</code>}
+            </div>}
         </div>
-        <div className="column column-50">
-            <div className="card card-blank billing-card billing-subscription-terms">
-                <div className="dimmed text-small">PADDLE</div>
-                <NoticeView className="micro-space text-small">
-                    The customer bought this plan and manages it from their dashboard. Plan, limits and term follow
-                    the payments Paddle reports, so they cannot be edited here.
-                </NoticeView>
-                <div className="text-small">
-                    <div>Status: <ProviderBadgeView subscription={subscription}/></div>
-                    {!!nextBilledAt && <div>Next payment: <UtcTimestamp date={nextBilledAt} dateOnly/></div>}
-                    {!!scheduledChange?.effectiveAt && <div>
-                        Scheduled {scheduledChange.action}: <UtcTimestamp date={scheduledChange.effectiveAt} dateOnly/>
-                    </div>}
-                    {!!subscriptionId && <div>
-                        Subscription:{' '}
-                        {dashboardLink ?
-                            <a href={dashboardLink} target="_blank" rel="noreferrer noopener">{subscriptionId}</a> :
-                            <code>{subscriptionId}</code>}
-                    </div>}
-                </div>
-                <div className="space">
-                    <Button block disabled={isProgress} onClick={onSwitch}>Switch to {customPlan.name}</Button>
-                </div>
-                <div className="row micro-space">
-                    <div className="column column-50">
-                        <Button block outline disabled={isProgress} onClick={cancel}>Cancel immediately</Button>
-                    </div>
-                    <div className="column column-50">
-                        <Button block outline href={back}>Back</Button>
-                    </div>
-                </div>
-            </div>
+        <div className="micro-space">
+            <Button outline small disabled={disabled || isProgress} onClick={cancel}>Cancel immediately</Button>
         </div>
-    </div>
+    </>
 }
 
 /**
  * One selectable plan, with what it grants underneath it
  * @param {ApiPlan} plan
  * @param {Boolean} selected
+ * @param {Boolean} [billed] - the plan the customer pays for through Paddle
  * @param {Function} onSelect
  * @return {JSX.Element}
  * @private
  */
-function PlanOptionView({plan, selected, onSelect}) {
+function PlanOptionView({plan, selected, billed, onSelect}) {
     const {computeUnits, requestsPerMinute} = plan.limits
 
     return <div className={cn('billing-plan-option-row', {selected})}>
         <div>
             <strong>{plan.name}</strong>
+            {billed && <>&nbsp;<code className="text-tiny nowrap billing-badge">billed in paddle</code></>}
             <div className="dimmed text-tiny">{describePlanOffer(plan, computeUnits, requestsPerMinute)}</div>
         </div>
         {selected ?
@@ -356,10 +321,11 @@ function initForm(subscription, preselected) {
 /**
  * Build tariff params
  * @param {{}} form
+ * @param {Boolean} isPaddle - Paddle bills the subscription, so its price and term are not sent
  * @return {{}}
  * @private
  */
-function buildParams(form) {
+function buildParams(form, isPaddle) {
     const params = {
         plan: form.plan,
         internalNote: form.internalNote.trim(),
@@ -369,9 +335,11 @@ function buildParams(form) {
         params.computeUnits = form.computeUnits
         params.requestsPerMinute = form.requestsPerMinute
         params.batchSize = form.batchSize
-        params.priceOverride = form.priceOverride
+        if (!isPaddle) {
+            params.priceOverride = form.priceOverride
+        }
     }
-    if (form.extendMonths) {
+    if (form.extendMonths && !isPaddle) {
         params.extendMonths = form.extendMonths
     }
     return params
