@@ -22,9 +22,10 @@ export default function ContractView() {
         </>
     const {data, loaded} = useContractInfo(address)
     const srcRepoInfo = data?.validation?.repository ? ` from ${data?.validation?.repository.replace('https://github.com/', '')}` : ''
+    const contractName = data?.registry?.name ? `${data.registry.name} ${address}` : address
     usePageMetadata({
-        title: `Contract ${address}${srcRepoInfo}`,
-        description: `Explore properties, interface, invocation stats, and full operations history for smart contract ${address}${srcRepoInfo} on Stellar ${appSettings.activeNetwork} network.`
+        title: `Contract ${contractName}${srcRepoInfo}`,
+        description: `Explore properties, interface, invocation stats, and full operations history for smart contract ${contractName}${srcRepoInfo} on Stellar ${appSettings.activeNetwork} network.`
     })
     if (!loaded)
         return <div className="loader"/>

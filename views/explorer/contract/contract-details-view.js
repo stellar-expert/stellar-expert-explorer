@@ -9,6 +9,7 @@ import {
 import {shortenString} from '@stellar-expert/formatter'
 import ContractStorageInfo from '../../components/contract-storage-info'
 import ContractCodeValidationStatusView from './contract-code-validation-status-view'
+import ContractRegistryInfoView from './contract-registry-info-view'
 
 export default function ContractDetailsView({contract}) {
     if (!contract)
@@ -17,6 +18,7 @@ export default function ContractDetailsView({contract}) {
         <dl>
             <ContractType contract={contract}/>
             <ContractCodeValidationStatusView validation={contract.validation}/>
+            <ContractRegistryInfoView registry={contract.registry}/>
             <dt>Creator:</dt>
             <dd><AccountAddress account={contract.creator}/></dd>
             <dt>Created:</dt>

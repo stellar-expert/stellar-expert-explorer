@@ -2,32 +2,29 @@ import React from 'react'
 import {InfoTooltip as Info, formatExplorerLink, UtcTimestamp} from '@stellar-expert/ui-framework'
 
 export default function ContractCodeValidationStatusView({validation}) {
-    if (!validation)
+    if (!validation) //the source code has not been verified
         return null
+    const isBlocksmith = validation.provider === 'Blocksmith'
     return <>
         <dt>Source code:</dt>
-        {validation.status === 'verified' ?
-            <dd>
-                <VerifiedStatus validation={validation}/>
-            </dd> :
-            <dd>
-                Unavailable
-                <Info link={formatExplorerLink('contract', 'validation')}>
-                    This contract has no automatic source code validation configured. Our source matching toolkit allows
-                    developers to establish a trust chain from a smart contract deployed
-                    on Stellar Network to a specific commit in GitHub repository containing source code of the contract.
-                </Info>
-            </dd>}
+        <dd>
+            {validation.repository ?
+                <VerifiedStatus validation={validation} readMore={!isBlocksmith}/> :
+                <>Verified by <BlocksmithLink/></>}
+            {isBlocksmith && !!validation.repository && <div className="dimmed text-small">
+                validated by <BlocksmithLink/>
+            </div>}
+        </dd>
     </>
 }
 
-function VerifiedStatus({validation}) {
+function VerifiedStatus({validation, readMore}) {
     const {commit, repository, ts} = validation
     const repoLink = `${repository}/tree/${commit}`
     const sourceRepo = parseSourceRepo(repository)
     return <>
         <a href={repoLink} target="_blank" rel="noreferrer"><i className="icon-github"/>{sourceRepo}</a>
-        <Info link={formatExplorerLink('contract', 'validation')}>
+        <Info link={readMore ? formatExplorerLink('contract', 'validation') : undefined}>
             <div style={{textAlign: 'left'}}>
                 Source code confirmed <UtcTimestamp date={ts}/><br/>
                 <i className="icon-github"/>{sourceRepo}<br/>
@@ -35,6 +32,10 @@ function VerifiedStatus({validation}) {
             </div>
         </Info>
     </>
+}
+
+function BlocksmithLink() {
+    return <a href="https://blocksmith.co/" target="_blank" rel="noopener noreferrer">blocksmith.co</a>
 }
 
 function parseSourceRepo(source) {
