@@ -9,7 +9,7 @@ import LogsFilterView from './logs-filter'
 
 export default function LogsView() {
     const [logs, setLogs] = useState()
-    const [total, setTotal] = useState(0)
+    const [hasMore, setHasMore] = useState(false)
     const [isLoading, setIsLoading] = useState(false)
     const [query, setQuery] = useState(() => ({page: 0, filters: parseFiltersFromQuery() || {}}))
 
@@ -22,14 +22,15 @@ export default function LogsView() {
         fetchLogs(query.page, LOGS_PAGE_SIZE, query.filters)
             .then(res => {
                 setLogs(res.items)
-                setTotal(res.total)
+                setHasMore(!!res.hasMore)
             })
             .catch(error => notify({type: 'error', message: 'Failed to load logs. ' + error?.message}))
             .finally(() => setIsLoading(false))
     }, [query])
 
     const canLoadPrevPage = query.page > 0
-    const canLoadNextPage = (query.page + 1) * LOGS_PAGE_SIZE < total
+    //the server reads one entry past the page rather than counting the whole log
+    const canLoadNextPage = hasMore
 
     if (!logs && isLoading)
         return <SegmentLoader inside/>
@@ -60,7 +61,7 @@ export default function LogsView() {
             </tbody>
         </table>
         {!!isLoading && <div className="loader"/>}
-        {!isLoading && !total && <div className="dimmed text-center text-small">(No log entries)</div>}
+        {!isLoading && !logs?.length && <div className="dimmed text-center text-small">(No log entries)</div>}
         <div className="text-center space">
             <ButtonGroup>
                 <Button disabled={isLoading || !canLoadPrevPage} onClick={() => changePage(-1)}>Prev Page</Button>
