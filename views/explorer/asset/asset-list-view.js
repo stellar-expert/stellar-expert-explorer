@@ -75,7 +75,7 @@ export default function AssetListView({title, rows = 30, compact = false}) {
             <tr>
                 <th>Asset</th>
                 {!compact && <>
-                    <th className="collapsing" key="created">Created</th>
+                    <th className="collapsing text-center" key="created">Created</th>
                     <th className="collapsing nowrap text-right" key="supply">Supply</th>
                     <th className="collapsing text-right" key="holders">Holders</th>
                     <th className="collapsing text-right" key="transfers">Payments</th>
@@ -93,14 +93,14 @@ export default function AssetListView({title, rows = 30, compact = false}) {
                         <AssetLink asset={descriptor}/>
                     </td>
                     {!compact && <>
-                        <td className="nowrap" key="created" data-header="Created: ">
-                            {descriptor.isNative ? null : <UtcTimestamp date={created} dateOnly/>}
+                        <td className="nowrap text-center" key="created" data-header="Created: ">
+                            {descriptor.isNative ? '-' : <UtcTimestamp date={created} dateOnly/>}
                         </td>
                         <td className="nowrap text-right" key="supply" data-header="Supply: ">
                             <Amount amount={supply} adjust round/>
                         </td>
                         <td className="holders text-right" key="holders" data-header="Holders: ">
-                            <Amount amount={trustlines[2]}/>/<Amount amount={trustlines[0]}/>
+                            <Amount amount={trustlines.total} title="Total trustlines"/>/<Amount amount={trustlines.funded}/>
                         </td>
                         <td className="transfers text-right" key="transfers" data-header="Payments: ">
                             <Amount amount={payments}/>
