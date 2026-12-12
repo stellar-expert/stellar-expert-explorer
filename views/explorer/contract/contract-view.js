@@ -7,6 +7,7 @@ import CrawlerScreen from '../../components/crawler-screen'
 import appSettings from '../../../app-settings'
 import ContractBalancesView from './contract-balances-view'
 import ContractDetailsView from './contract-details-view'
+import {formatRegistryName} from './contract-registry-info-view'
 import ContractTabsView from './contract-tabs-view'
 import ContractStatsHistoryView from './contract-stats-history-view'
 import AddressDirectoryActionView from '../../directory/address-directory-action-view'
@@ -22,7 +23,7 @@ export default function ContractView() {
         </>
     const {data, loaded} = useContractInfo(address)
     const srcRepoInfo = data?.validation?.repository ? ` from ${data?.validation?.repository.replace('https://github.com/', '')}` : ''
-    const contractName = data?.registry?.name ? `${data.registry.name} ${address}` : address
+    const contractName = data?.registry?.name ? `${formatRegistryName(data.registry.name)} ${address}` : address
     usePageMetadata({
         title: `Contract ${contractName}${srcRepoInfo}`,
         description: `Explore properties, interface, invocation stats, and full operations history for smart contract ${contractName}${srcRepoInfo} on Stellar ${appSettings.activeNetwork} network.`

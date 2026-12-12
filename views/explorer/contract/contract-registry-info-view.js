@@ -8,7 +8,8 @@ const providers = {
         links: {
             public: 'https://stellar.rgstry.xyz/',
             testnet: 'https://testnet.rgstry.xyz/'
-        }
+        },
+        formatContractLink: (link, name) => link + 'contracts/' + name.split('/').map(encodeURIComponent).join('/')
     }
 }
 
@@ -17,10 +18,14 @@ export default function ContractRegistryInfoView({registry}) {
         return null
     const {provider, name, created, updated, registration, owner, deployer} = registry
     const registrationTx = parseRegistrationTx(registration)
+    const displayName = formatRegistryName(name)
+    const contractLink = getRegistryContractLink(provider, displayName)
     return <>
         <dt>Registry:</dt>
         <dd>
-            {name}
+            {contractLink ?
+                <a href={contractLink} target="_blank" rel="noopener noreferrer">{displayName}</a> :
+                displayName}
             <Info>
                 <div style={{textAlign: 'left'}}>
                     {registrationTx ?
@@ -40,6 +45,15 @@ export default function ContractRegistryInfoView({registry}) {
     </>
 }
 
+/**
+ * Registry name as displayed: `root` is the system namespace, so its names are shown without the channel prefix
+ * @param {String} name - Registry name ({channel}/{name})
+ * @return {String}
+ */
+export function formatRegistryName(name) {
+    return (name || '').replace(/^root\//, '')
+}
+
 function RegistryProviderLink({provider}) {
     const info = providers[provider]
     if (!info)
@@ -48,6 +62,20 @@ function RegistryProviderLink({provider}) {
     if (!link)
         return info.name
     return <a href={link} target="_blank" rel="noopener noreferrer">{info.name}</a>
+}
+
+/**
+ * Link to the contract page in the registry explorer
+ * @param {String} provider - Registry provider
+ * @param {String} displayName - Registry name without the `root/` prefix
+ * @return {String|null}
+ */
+function getRegistryContractLink(provider, displayName) {
+    const info = providers[provider]
+    const link = info?.links[appSettings.activeNetwork]
+    if (!link || !displayName)
+        return null
+    return info.formatContractLink(link, displayName)
 }
 
 /**
