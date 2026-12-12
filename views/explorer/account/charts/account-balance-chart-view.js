@@ -10,18 +10,24 @@ import EmbedWidgetTrigger from '../../widget/embed-widget-trigger'
 const timeframe = 24 * 60 * 60 * 1000
 
 function getChartData(balanceHistory, selectedAsset) {
-    const {length} = balanceHistory
-    let dataLength = length + 1
-    let data = new Array(dataLength)
+    const today = trimDate(new Date(), day) * 1000
+    let data = []
     let maxBalance = 0
-    for (let i = 0; i < length; i++) {
+    let balanceReset = 0
+    for (let i = balanceHistory.length - 1; i >= 0; i--) {
         const entry = balanceHistory[i]
-        const val = entry[1] / 10000000
-        if (val > maxBalance) {
-            maxBalance = val
+        const ts = entry[0] * 1000
+        addBalanceReset(data, ts, balanceReset)
+        const maxDayBalance = entry[1] / 10000000
+        if (maxDayBalance > maxBalance) {
+            maxBalance = maxDayBalance
         }
-        data[length - i] = [entry[0] * 1000, val]
+        data.push([ts, maxDayBalance])
+        balanceReset = entry[1] !== entry[2] ?
+            entry[2] / 10000000 : //max>final, need to reset next day
+            0 //no reset needed
     }
+    addBalanceReset(data, today, balanceReset)
     const startTs = data[1][0] - timeframe
     //init with 0
     data[0] = [startTs, 0]
@@ -29,10 +35,14 @@ function getChartData(balanceHistory, selectedAsset) {
     if (!data.some(v => !!v[1])) {
         data = []
     } else {
-        const today = trimDate(new Date(), day) * 1000
-        const last = data[data.length - 1]
-        if (last[0] < today) {
-            data.push([today, last[1]])
+        const lastHistoryEntry = balanceHistory[0]
+        if (lastHistoryEntry[1] !== lastHistoryEntry[2]) { //need to reset max on the next day
+
+        }
+        //extrapolate to the current date
+        const lastDataTs = data[data.length - 1][0]
+        if (lastDataTs < today) {
+            data.push([today, balanceHistory[0][2] / 10000000])
         }
     }
 
@@ -44,6 +54,15 @@ function getChartData(balanceHistory, selectedAsset) {
         color: ChartEngine.getOptions().colors[0],
         data,
         max: 1.1 * maxBalance
+    }
+}
+
+function addBalanceReset(data, ts, balanceReset) {
+    if (!balanceReset || !data.length)
+        return
+    const lastRecordedTs = data[data.length - 1][0]
+    if (ts > lastRecordedTs + day * 1000) { //need to add reset data point
+        data.push([lastRecordedTs + day * 1000, balanceReset])
     }
 }
 
@@ -88,11 +107,13 @@ export default Chart.withErrorBoundary(function AccountBalanceChartView({account
 
     const query = `?asset=${selectedAsset}&scale=${scale}`
     return <Chart type="StockChart" options={options} range noLegend container="" title={
-        !noTitle && <>
-            Balance History
-            <EmbedWidgetTrigger path={`account/balance-chart/${account.address}${query}`} title="Account Balance History"/>
-        </>
-    }>
+                                                                                      !noTitle && <>
+                                                                                          Balance History
+                                                                                          <EmbedWidgetTrigger
+                                                                                              path={`account/balance-chart/${account.address}${query}`}
+                                                                                              title="Account Balance History"/>
+                                                                                      </>
+                                                                                  }>
         {!noTitle && <div className="flex-row">
             <div>
                 Asset: <AssetSelector value={selectedAsset} predefinedAssets={account.assets} restricted
