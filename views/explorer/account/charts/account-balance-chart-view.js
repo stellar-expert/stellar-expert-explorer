@@ -28,17 +28,13 @@ function getChartData(balanceHistory, selectedAsset) {
             0 //no reset needed
     }
     addBalanceReset(data, today, balanceReset)
-    const startTs = data[1][0] - timeframe
-    //init with 0
-    data[0] = [startTs, 0]
     //extend with current balance if needed
     if (!data.some(v => !!v[1])) {
         data = []
     } else {
-        const lastHistoryEntry = balanceHistory[0]
-        if (lastHistoryEntry[1] !== lastHistoryEntry[2]) { //need to reset max on the next day
-
-        }
+        const startTs = data[1][0] - timeframe
+        //init with 0
+        data[0] = [startTs, 0]
         //extrapolate to the current date
         const lastDataTs = data[data.length - 1][0]
         if (lastDataTs < today) {
