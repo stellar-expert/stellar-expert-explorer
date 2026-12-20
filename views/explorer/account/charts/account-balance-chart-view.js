@@ -32,9 +32,9 @@ function getChartData(balanceHistory, selectedAsset) {
     if (!data.some(v => !!v[1])) {
         data = []
     } else {
-        const startTs = data[1][0] - timeframe
+        const startTs = data[0][0] - timeframe
         //init with 0
-        data[0] = [startTs, 0]
+        data.unshift([startTs, 0])
         //extrapolate to the current date
         const lastDataTs = data[data.length - 1][0]
         if (lastDataTs < today) {
