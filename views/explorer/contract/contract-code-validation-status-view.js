@@ -10,10 +10,10 @@ export default function ContractCodeValidationStatusView({validation}) {
         <dd>
             {validation.repository ?
                 <VerifiedStatus validation={validation} readMore={!isBlocksmith}/> :
-                <>Verified by <BlocksmithLink/></>}
-            {isBlocksmith && !!validation.repository && <div className="dimmed text-small">
+                <span className="dimmed text-small">verified by <BlocksmithLink/></span>}
+            {isBlocksmith && !!validation.repository && <span className="dimmed text-small">
                 validated by <BlocksmithLink/>
-            </div>}
+            </span>}
         </dd>
     </>
 }
@@ -35,7 +35,7 @@ function VerifiedStatus({validation, readMore}) {
 }
 
 function BlocksmithLink() {
-    return <a href="https://blocksmith.co/" target="_blank" rel="noopener noreferrer">blocksmith.co</a>
+    return <a href="https://blocksmith.co/" target="_blank" rel="noopener noreferrer">Blocksmith</a>
 }
 
 function parseSourceRepo(source) {
