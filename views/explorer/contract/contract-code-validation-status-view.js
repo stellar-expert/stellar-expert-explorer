@@ -12,7 +12,7 @@ export default function ContractCodeValidationStatusView({validation}) {
                 <VerifiedStatus validation={validation} readMore={!isBlocksmith}/> :
                 <span className="dimmed text-small">verified by <BlocksmithLink/></span>}
             {isBlocksmith && !!validation.repository && <span className="dimmed text-small">
-                validated by <BlocksmithLink/>
+                &emsp;validated by <BlocksmithLink/>
             </span>}
         </dd>
     </>
